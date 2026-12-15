@@ -21,11 +21,16 @@ export function ensureIntentToken(): Promise<void> {
   if (!isVoiceCommandsAvailable()) return Promise.resolve()
   const generation = getVoiceCommandsGeneration()
   if (minting && minting.generation === generation) return minting.promise
+  // Wait for a mint from a cleared session to settle first. The server keeps the last mint, so a
+  // late discarded one would otherwise revoke the token this call stores.
+  const previous = minting?.promise.catch(() => {}) ?? Promise.resolve()
   const current = {
     generation,
-    promise: ensureIntentTokenOnce(generation).finally(() => {
-      if (minting === current) minting = null
-    }),
+    promise: previous
+      .then(() => ensureIntentTokenOnce(generation))
+      .finally(() => {
+        if (minting === current) minting = null
+      }),
   }
   minting = current
   return current.promise

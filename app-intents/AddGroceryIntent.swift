@@ -44,6 +44,10 @@ struct AddGroceryItemIntent: AppIntent {
       if status == 429 {
         return "Try again in a moment."
       }
+      if (500...599).contains(status) {
+        // A gateway error or server timeout can arrive after the item was saved.
+        return "Couldn't confirm that was added. Check GroceryApp."
+      }
       return "Couldn't add that. Try again in GroceryApp."
     } catch let error as URLError where Self.mayHaveReachedServer(error) {
       return "Couldn't confirm that was added. Check GroceryApp."
