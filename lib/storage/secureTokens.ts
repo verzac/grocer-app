@@ -43,8 +43,9 @@ export async function clearTokens(): Promise<void> {
   await SecureStore.deleteItemAsync(ACCESS)
   await SecureStore.deleteItemAsync(REFRESH)
   await SecureStore.deleteItemAsync(EXPIRES_AT)
-  await AsyncStorage.removeItem(VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY)
+  // Clear first so an in-flight mint cannot set the block again after it is removed.
   clearNativeVoiceCommands()
+  await AsyncStorage.removeItem(VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY)
 }
 
 export async function getAccessExpiresAt(): Promise<number | null> {
