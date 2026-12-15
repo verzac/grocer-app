@@ -1,4 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as SecureStore from 'expo-secure-store'
+
+import {
+  VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY,
+  clearNativeVoiceCommands,
+} from '@/lib/voice-commands/native'
 
 const ACCESS = 'gb_access_token'
 const REFRESH = 'gb_refresh_token'
@@ -37,6 +43,8 @@ export async function clearTokens(): Promise<void> {
   await SecureStore.deleteItemAsync(ACCESS)
   await SecureStore.deleteItemAsync(REFRESH)
   await SecureStore.deleteItemAsync(EXPIRES_AT)
+  await AsyncStorage.removeItem(VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY)
+  clearNativeVoiceCommands()
 }
 
 export async function getAccessExpiresAt(): Promise<number | null> {

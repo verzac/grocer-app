@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { onAuthExpired } from '@/lib/api/client'
 import { registerGroceryBackgroundSyncIfNeeded } from '@/lib/background/groceryBackgroundSync'
 import { clearTokens, hasSession } from '@/lib/storage/secureTokens'
+import { initVoiceCommands } from '@/lib/voice-commands'
 
 WebBrowser.maybeCompleteAuthSession()
 
@@ -14,6 +15,7 @@ export default function RootLayout() {
   const router = useRouter()
 
   useEffect(() => {
+    void initVoiceCommands()
     void hasSession().then((ok) => {
       if (ok) void registerGroceryBackgroundSyncIfNeeded()
     })
