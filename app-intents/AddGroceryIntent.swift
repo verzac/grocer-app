@@ -12,7 +12,7 @@ struct AddGroceryItemIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let trimmed = item.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else {
-      return .result(dialog: "What do you want to add?")
+      throw $item.needsValueError("What do you want to add?")
     }
 
     switch VoiceCommandStore.credentials() {
@@ -33,8 +33,10 @@ struct AddGroceryItemIntent: AppIntent {
         return "Added \(item)."
       }
       if status == 401 {
-        VoiceCommandStore.deleteToken()
-        return "Open GroceryApp to reconnect Siri."
+        if VoiceCommandStore.deleteToken(ifMatches: credentials.token) {
+          return "Open GroceryApp to reconnect Siri."
+        }
+        return "Siri was just reconnected. Try again."
       }
       if status == 403 {
         return "You no longer have access to that server in GroceryApp."

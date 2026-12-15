@@ -58,6 +58,16 @@ enum VoiceCommandStore {
     UserDefaults.standard.removeObject(forKey: expiresKey)
   }
 
+  /// Deletes the token only if it is still `token`. Returns false when JS has already stored a
+  /// newer token, e.g. a re-mint that revoked `token` while the request was in flight.
+  static func deleteToken(ifMatches token: String) -> Bool {
+    if let stored = try? readToken(), stored != token {
+      return false
+    }
+    deleteToken()
+    return true
+  }
+
   struct Credentials {
     let token: String
     let guildId: String
