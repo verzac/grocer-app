@@ -1,6 +1,5 @@
 import AppIntents
 import Foundation
-internal import ExpoAppIntents
 
 struct AddGroceryItemIntent: AppIntent {
   static let title: LocalizedStringResource = "Add Item"
@@ -44,17 +43,10 @@ struct AddGroceryItemIntent: AppIntent {
         return "Try again in a moment."
       }
       return "Couldn't add that. Try again in GroceryApp."
-    } catch let error as URLError where error.code == .timedOut {
+    } catch let error as URLError where Self.mayHaveReachedServer(error) {
       return "Couldn't confirm that was added. Check GroceryApp."
     } catch let error as URLError where Self.isOffline(error) {
-      await AppIntentDispatcher.shared.dispatch(
-        name: "addGrocery",
-        params: [
-          "item": .string(item),
-          "guildId": .string(credentials.guildId),
-        ]
-      )
-      return "You're offline. I'll add it when you next open GroceryApp."
+      return "Couldn't reach GroceryApp. Try again when you're online."
     } catch {
       return "Couldn't add that. Try again in GroceryApp."
     }
@@ -81,10 +73,15 @@ struct AddGroceryItemIntent: AppIntent {
     return http.statusCode
   }
 
+  /// The request may have been sent before the failure, so the item may already be added.
+  private static func mayHaveReachedServer(_ error: URLError) -> Bool {
+    error.code == .timedOut || error.code == .networkConnectionLost
+  }
+
   private static func isOffline(_ error: URLError) -> Bool {
     switch error.code {
-    case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cannotConnectToHost,
-      .cannotFindHost, .dnsLookupFailed, .internationalRoamingOff:
+    case .notConnectedToInternet, .dataNotAllowed, .cannotConnectToHost, .cannotFindHost,
+      .dnsLookupFailed, .internationalRoamingOff:
       return true
     default:
       return false
