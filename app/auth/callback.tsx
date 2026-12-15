@@ -12,6 +12,7 @@ import {
   getPendingOAuth,
   setTokens,
 } from '@/lib/storage/secureTokens'
+import { clearNativeVoiceCommands } from '@/lib/voice-commands/native'
 
 export default function OAuthCallbackScreen() {
   const router = useRouter()
@@ -60,6 +61,8 @@ export default function OAuthCallbackScreen() {
           redirectUri,
         })
         await setTokens(data.access_token, data.refresh_token, data.expires_in)
+        // Login revokes the server's intent token; drop any local copy.
+        clearNativeVoiceCommands()
         await clearPendingOAuth()
         await registerGroceryBackgroundSyncIfNeeded()
         console.log('###callback: token exchange ok')
