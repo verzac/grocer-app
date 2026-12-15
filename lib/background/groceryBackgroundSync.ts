@@ -30,6 +30,7 @@ TaskManager.defineTask(GROCERY_BACKGROUND_SYNC_TASK, async () => {
     if (guilds.length === 0) {
       console.log('###backgroundSync: no guilds, skipping grocery fetch')
       await ensureIntentToken()
+      await syncVoiceCommandContext(null)
       return BackgroundTask.BackgroundTaskResult.Success
     }
 

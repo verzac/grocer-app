@@ -3,9 +3,7 @@ import * as AppIntents from 'expo-app-intents'
 import Constants from 'expo-constants'
 
 import { getApiBaseUrl } from '@/lib/config'
-import { ensureIntentToken } from '@/lib/voice-commands/intentToken'
 import {
-  clearNativeVoiceCommands,
   isVoiceCommandsAvailable,
   setVoiceCommandContext,
 } from '@/lib/voice-commands/native'
@@ -42,8 +40,4 @@ export async function syncVoiceCommandContext(
   } catch (e) {
     console.log('###voice: context sync failed', e)
   }
-}
-
-export async function clearVoiceCommands(): Promise<void> {
-  clearNativeVoiceCommands()
 }

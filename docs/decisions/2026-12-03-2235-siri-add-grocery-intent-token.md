@@ -16,17 +16,19 @@ Re-mint while the stored token has fewer than 23 days left (about weekly), on la
 
 App Shortcut phrases are compiled into the app. iOS registers them at install. JS calls `refreshShortcutsAsync()` once per app version. Android is a no-op: `expo-app-intents` is unavailable there, and the native module is missing.
 
-### Offline queue
+### Offline
 
-If the request fails before any response because the device is offline, Swift does not claim success. It records an `addGrocery` invocation and tells the user it will be added the next time GroceryApp is opened. `useVoiceCommandQueue` applies those only while online, through `createGrocery`, then removes them. Handled invocation ids are kept in AsyncStorage so a replay does not add the item twice. A timeout is not queued: the request may already have reached the server. This is the queued-write path, and it is the only write that happens while offline.
+There is no offline queue. If the device cannot reach the API (no connection, host or DNS unreachable), Siri says it could not reach GroceryApp and asks the user to try again; nothing is stored. If the request may have been sent (timeout, connection lost mid-request), Siri says it could not confirm the add and to check GroceryApp; it is not retried. Siri therefore never adds an item twice, and offline mode stays read-only.
+
+A queue replayed by JS was considered and dropped. Without an idempotency key on `POST /groceries` it can add duplicates when a replay times out, it retries requests that will never succeed (403, 400), and it can replay items under a different account after logout. Offline Siri adds are expected to be rare. If they turn out to matter, the follow-up is a native background `URLSession` upload, which iOS retries without the app being opened.
 
 ## Tradeoffs
 
-- **One device:** minting replaces the user's only intent token. Signing in on a second device makes Siri on the first device fail with 401 until that device opens the app and mints again.
+- **One device:** minting replaces the user's only intent token. Signing in on a second device makes Siri on the first device fail with 401 until that device opens the app and mints again. Every later mint (about weekly, or after a 401) revokes the other device's token in the same way, so with two devices Siri usually works on only one. Accepted for now.
 - **Lost device:** the token works for whatever lifetime is left, and only for adding items. Logout or a new login revokes it.
 - **Locked before first unlock since boot:** the keychain item cannot be read. Siri asks the user to unlock once.
-- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds.
+- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `app-intents/` to the fingerprint, because inline Swift modules are not hashed by default.
 
 ## Verification
 
-`pnpm run typecheck`. On a dev-client build on a physical iPhone: add with the app killed, add with the phone locked, signed out, demo account, after switching server, after login on a second device, and offline. Confirm an Android build is unchanged.
+`pnpm run typecheck`. On a dev-client build on a physical iPhone: add with the app killed, add with the phone locked, signed out, demo account, after switching server, after login on a second device, and offline (expect the retry message and no later add). Confirm an Android build is unchanged.

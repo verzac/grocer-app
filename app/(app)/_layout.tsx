@@ -1,11 +1,9 @@
 import { Stack } from 'expo-router'
 
 import { useVoiceCommandsSync } from '@/hooks/data/useVoiceCommandsSync'
-import { useVoiceCommandQueue } from '@/lib/voice-commands/queue'
 
 export default function AppGroupLayout() {
   useVoiceCommandsSync()
-  useVoiceCommandQueue()
 
   return (
     <Stack
