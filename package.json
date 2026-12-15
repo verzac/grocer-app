@@ -61,7 +61,14 @@
     "autolinking": {
       "exclude": [
         "@expo/dom-webview"
-      ]
+      ],
+      "android": {
+        "exclude": [
+          "@expo/dom-webview",
+          "expo-app-intents",
+          "@expo/ui"
+        ]
+      }
     }
   },
   "private": true,

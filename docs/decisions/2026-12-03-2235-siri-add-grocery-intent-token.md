@@ -12,9 +12,13 @@ The API now has `POST /auth/intent-token` (GroceryBot `5cd759e`). It mints one 3
 
 JS (`lib/voice-commands`) mints the token with the normal session and hands it to Swift. Swift stores it in its own keychain item (`net.grocerybot.voice`, `AfterFirstUnlockThisDeviceOnly`) and stores the selected guild id and API base URL in `UserDefaults`. The intent posts `{ item_desc }` to the default list of the selected server. Swift never reads the access or refresh tokens.
 
-Re-mint while the stored token has fewer than 23 days left (about weekly), on launch and after a successful background grocery sync. A 403 blocks minting for 24 hours. Logout (`clearTokens`) deletes the native token and that block.
+Re-mint while the stored token has fewer than 23 days left (about weekly). JS checks on cold launch, on every return to the foreground, when connectivity returns, and in the background sync task (also when the user has no servers). A 403 blocks minting for 24 hours. Logout (`clearTokens`) deletes the native token and that block.
 
-App Shortcut phrases are compiled into the app. iOS registers them at install. JS calls `refreshShortcutsAsync()` once per app version. Android is a no-op: `expo-app-intents` is unavailable there, and the native module is missing.
+On a 401, Swift deletes the stored token only if it is still the one it sent, and Siri asks the user to open GroceryApp; opening the app re-mints. If JS re-minted while the request was in flight (the mint revokes the old token), the newer token is kept and Siri asks the user to try again.
+
+App Shortcut phrases are compiled into the app. iOS registers them at install. JS calls `refreshShortcutsAsync()` once per app version.
+
+Android: the JS paths are no-ops because the native modules are absent. `expo-app-intents` and its `@expo/ui` dependency are excluded from Android autolinking in `package.json`, so the Android binary does not include them.
 
 ### Offline
 
@@ -24,11 +28,11 @@ A queue replayed by JS was considered and dropped. Without an idempotency key on
 
 ## Tradeoffs
 
-- **One device:** minting replaces the user's only intent token. Signing in on a second device makes Siri on the first device fail with 401 until that device opens the app and mints again. Every later mint (about weekly, or after a 401) revokes the other device's token in the same way, so with two devices Siri usually works on only one. Accepted for now.
-- **Lost device:** the token works for whatever lifetime is left, and only for adding items. Logout or a new login revokes it.
+- **One session:** the backend keeps one session per user. `POST /auth/token` deletes the user's other sessions and intent tokens. Signing in on another device signs this one out, and Siri here answers "reconnect" until the user signs in here again.
+- **Lost device:** the token works for whatever lifetime is left, and only for adding items. A new login revokes it, and so does a logout that reaches the server. An offline logout, or a failed `/auth/logout`, clears only the local copy; the server token stays valid until it expires or the next login.
 - **Locked before first unlock since boot:** the keychain item cannot be read. Siri asks the user to unlock once.
-- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `app-intents/` to the fingerprint, because inline Swift modules are not hashed by default.
+- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `app-intents/` to the fingerprint, because inline Swift modules are not hashed by default. `@expo/fingerprint` has no per-platform extra sources, so a Swift-only change in `app-intents/` also changes the Android runtime version and needs a new Android binary. Accepted: these changes are expected to be rare.
 
 ## Verification
 
-`pnpm run typecheck`. On a dev-client build on a physical iPhone: add with the app killed, add with the phone locked, signed out, demo account, after switching server, after login on a second device, and offline (expect the retry message and no later add). Confirm an Android build is unchanged.
+`pnpm run typecheck`. On a dev-client build on a physical iPhone: add with the app killed, add with the phone locked, signed out, demo account, after switching server, after login on a second device, offline (expect the retry message and no later add), an empty item (Siri asks again), and after a Siri 401 resume the app from the background, then add again (expect success). Confirm the Android build does not include `expo-app-intents` or `@expo/ui`.
