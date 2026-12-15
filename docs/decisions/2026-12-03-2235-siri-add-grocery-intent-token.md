@@ -6,19 +6,19 @@
 
 "Hey Siri, add to GroceryApp" should add a grocery item without opening the app, including while the phone is locked. The normal session cannot do that. The access JWT lasts 15 minutes, and `POST /auth/refresh` rotates the refresh token, so a Swift intent and the JS client refreshing the same token can log the user out.
 
-The API now has `POST /auth/intent-token` (GroceryBot `5cd759e`). It mints one 30-day `gbi_` token per user, accepted only on `POST /groceries`. Login and logout revoke it. Demo accounts and the server kill switch get 403.
+The API now has `POST /auth/intent-token` (GroceryBot `5cd759e`). It mints one 30-day `gbi_` token per user, accepted only on `POST /groceries`. Login and logout revoke it. Minting returns 403 for demo accounts and while the server kill switch (`DISABLE_INTENT_TOKENS`) is on. While the kill switch is on, `POST /groceries` with an intent token returns 401.
 
 ## Decision
 
 JS (`lib/voice-commands`) mints the token with the normal session and hands it to Swift. Swift stores it in its own keychain item (`net.grocerybot.voice`, `AfterFirstUnlockThisDeviceOnly`) and stores the selected guild id and API base URL in `UserDefaults`. The intent posts `{ item_desc }` to the default list of the selected server. Swift never reads the access or refresh tokens.
 
-Re-mint while the stored token has fewer than 23 days left (about weekly). JS checks on cold launch, on every return to the foreground, when connectivity returns, and in the background sync task (also when the user has no servers). A 403 blocks minting for 24 hours. Logout (`clearTokens`) deletes the native token and that block.
+Re-mint while the stored token has fewer than 23 days left (about weekly). JS checks on cold launch, on every return to the foreground, when connectivity returns, and in the background sync task (also when the user has no servers). A 403 blocks minting for 1 hour, kept short so Siri recovers soon after the kill switch is turned off; demo accounts retry about hourly while the app is open, because the app cannot reliably tell a demo session apart. Logout (`clearTokens`) and login both delete the native token; logout also deletes the block. A mint still in flight when either happens is discarded instead of stored.
 
-On a 401, Swift deletes the stored token only if it is still the one it sent, and Siri asks the user to open GroceryApp; opening the app re-mints. If JS re-minted while the request was in flight (the mint revokes the old token), the newer token is kept and Siri asks the user to try again.
+On a 401, Swift deletes the stored token only if it is still the one it sent, and Siri asks the user to open GroceryApp; opening the app re-mints. If JS re-minted while the request was in flight (the mint revokes the old token) and has already stored the newer token, Swift keeps it and Siri asks the user to try again. If JS has not stored it yet, Siri says to reconnect, and the newer token lands moments later. The read and delete are not atomic, so a store that lands between them can still be deleted; the next foreground re-mints. While the kill switch is on, Siri also gets 401 and deletes the token; recovery needs the app to be opened after the switch is off.
 
 App Shortcut phrases are compiled into the app. iOS registers them at install. JS calls `refreshShortcutsAsync()` once per app version.
 
-Android: the JS paths are no-ops because the native modules are absent. `expo-app-intents` and its `@expo/ui` dependency are excluded from Android autolinking in `package.json`, so the Android binary does not include them.
+Android: the JS paths are no-ops because the native modules are absent. `expo-app-intents` and its `@expo/ui` dependency are excluded from Android autolinking in `package.json`, so the Android binary does not include their native code. The `@expo/ui` JS is still in the Android bundle, because expo-router imports it optionally; on Android its native module is missing and expo-router ignores it. This costs bundle size only.
 
 ### Offline
 
@@ -28,7 +28,8 @@ A queue replayed by JS was considered and dropped. Without an idempotency key on
 
 ## Tradeoffs
 
-- **One session:** the backend keeps one session per user. `POST /auth/token` deletes the user's other sessions and intent tokens. Signing in on another device signs this one out, and Siri here answers "reconnect" until the user signs in here again.
+- **One session:** the backend keeps one session per user. `POST /auth/token` deletes the user's other sessions and intent tokens. Signing in on another device signs this one out. Siri here answers "reconnect" until this device's app is opened; the failed refresh then clears the native token, and Siri says "Open GroceryApp to set up Siri" until the user signs in here again.
+- **Demo accounts:** Siri says "Open GroceryApp to set up Siri", which cannot succeed. Hiding Siri for demo sessions needs a demo flag from the server.
 - **Lost device:** the token works for whatever lifetime is left, and only for adding items. A new login revokes it, and so does a logout that reaches the server. An offline logout, or a failed `/auth/logout`, clears only the local copy; the server token stays valid until it expires or the next login.
 - **Locked before first unlock since boot:** the keychain item cannot be read. Siri asks the user to unlock once.
 - **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `app-intents/` to the fingerprint, because inline Swift modules are not hashed by default. `@expo/fingerprint` has no per-platform extra sources, so a Swift-only change in `app-intents/` also changes the Android runtime version and needs a new Android binary. Accepted: these changes are expected to be rare.

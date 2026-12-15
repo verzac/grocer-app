@@ -5,26 +5,33 @@ import { IntentTokenRequestError, mintIntentToken } from '@/lib/api/client'
 import {
   VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY,
   getNativeIntentTokenExpiresAt,
+  getVoiceCommandsGeneration,
   isVoiceCommandsAvailable,
   setNativeIntentToken,
 } from '@/lib/voice-commands/native'
 
 /** Mint again once fewer than 23 days remain (about weekly on a 30-day token). */
 const REMINT_WHEN_REMAINING_MS = 23 * 24 * 60 * 60 * 1000
-const BLOCK_MS = 24 * 60 * 60 * 1000
+/** Short so Siri recovers soon after the server kill switch is turned off. */
+const BLOCK_MS = 60 * 60 * 1000
 
-let minting: Promise<void> | null = null
+let minting: { generation: number; promise: Promise<void> } | null = null
 
 export function ensureIntentToken(): Promise<void> {
   if (!isVoiceCommandsAvailable()) return Promise.resolve()
-  if (minting) return minting
-  minting = ensureIntentTokenOnce().finally(() => {
-    minting = null
-  })
-  return minting
+  const generation = getVoiceCommandsGeneration()
+  if (minting && minting.generation === generation) return minting.promise
+  const current = {
+    generation,
+    promise: ensureIntentTokenOnce(generation).finally(() => {
+      if (minting === current) minting = null
+    }),
+  }
+  minting = current
+  return current.promise
 }
 
-async function ensureIntentTokenOnce(): Promise<void> {
+async function ensureIntentTokenOnce(generation: number): Promise<void> {
   const net = await NetInfo.fetch()
   if (net.isConnected !== true) return
 
@@ -49,11 +56,16 @@ async function ensureIntentTokenOnce(): Promise<void> {
 
   try {
     const minted = await mintIntentToken()
+    if (generation !== getVoiceCommandsGeneration()) {
+      console.log('###voice: discarding mint from a cleared session')
+      return
+    }
     const expiresAt = Date.now() + minted.expires_in * 1000
     setNativeIntentToken(minted.intent_token, expiresAt)
     await AsyncStorage.removeItem(VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY)
     console.log('###voice: minted intent token')
   } catch (e) {
+    if (generation !== getVoiceCommandsGeneration()) return
     if (e instanceof IntentTokenRequestError && e.status === 403) {
       await AsyncStorage.setItem(
         VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY,
