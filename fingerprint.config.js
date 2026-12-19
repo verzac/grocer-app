@@ -2,6 +2,6 @@
 module.exports = {
   // Inline Swift modules are not hashed by default; include them so runtime versions change with native code.
   extraSources: [
-    { type: 'dir', filePath: 'app-intents', reasons: ['inlineModules'] },
+    { type: 'dir', filePath: 'native/ios', reasons: ['inlineModules'] },
   ],
 }
