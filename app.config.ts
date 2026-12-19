@@ -21,6 +21,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'net.grocerybot.app',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      INAlternativeAppNames: [{ INAlternativeAppName: 'GroceryBot' }],
     },
   },
   android: {
@@ -58,6 +59,7 @@ const config: ExpoConfig = {
     'expo-background-task',
     'expo-status-bar',
     'expo-web-browser',
+    ['expo-app-intents', { directory: 'native/ios' }],
     [
       'expo-splash-screen',
       {
@@ -69,6 +71,9 @@ const config: ExpoConfig = {
   ],
   experiments: {
     typedRoutes: true,
+    inlineModules: {
+      watchedDirectories: ['native/ios'],
+    },
   },
   extra: {
     apiBaseUrl:

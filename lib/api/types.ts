@@ -37,3 +37,8 @@ export type TokenResponse = {
   refresh_token: string
   expires_in: number
 }
+
+export type IntentTokenResponse = {
+  intent_token: string
+  expires_in: number
+}

@@ -1,6 +1,7 @@
 import { getApiBaseUrl } from '@/lib/config'
 import type {
   GuildGroceryList,
+  IntentTokenResponse,
   TokenResponse,
   UserGuildsResponse,
 } from '@/lib/api/types'
@@ -143,6 +144,29 @@ export async function createGrocery(
     const text = await res.text()
     throw new Error(text || `POST /groceries failed: ${res.status}`)
   }
+}
+
+export class IntentTokenRequestError extends Error {
+  readonly name = 'IntentTokenRequestError'
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+/** Mints the 30-day Siri token. The plaintext is returned only by this response. */
+export async function mintIntentToken(): Promise<IntentTokenResponse> {
+  const res = await fetchWithAuth('/auth/intent-token', { method: 'POST' })
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new IntentTokenRequestError(
+      res.status,
+      text || `POST /auth/intent-token failed: ${res.status}`,
+    )
+  }
+  return res.json() as Promise<IntentTokenResponse>
 }
 
 const MAX_BULK_DELETE_IDS = 100

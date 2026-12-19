@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router'
 
+import { useVoiceCommandsSync } from '@/hooks/data/useVoiceCommandsSync'
+
 export default function AppGroupLayout() {
+  useVoiceCommandsSync()
+
   return (
     <Stack
       screenOptions={{

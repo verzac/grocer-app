@@ -18,6 +18,7 @@ Key locations:
 - `lib/config.ts` and `app.config.ts`: API base URL, OAuth client, redirect URI, app scheme, and EAS config.
 - `e2e.md`: local setup and manual end-to-end verification plan.
 - `docs/decisions/`: architecture and design decision records.
+- `native/ios/`: Swift compiled into the iOS app target as Expo inline modules (Siri App Intents and their native bridge).
 
 ## Decisions
 
@@ -49,8 +50,10 @@ There is no automated test suite in this repository yet. For behavior changes, r
 - OAuth redirect values must stay aligned across `app.config.ts`, `lib/config.ts`, Discord app settings, and the backend allowlist. The current redirect URI is `groceryapp://auth/callback`.
 - Access and refresh tokens belong in Expo Secure Store only. Do not persist tokens in AsyncStorage.
 - Guild selection and offline read cache use AsyncStorage. Do not store sensitive auth material there.
-- Authenticated API requests go through `lib/api/client.ts` so token refresh, `Authorization`, and `X-Guild-ID` behavior stay centralized.
-- Offline mode is read-only. Do not enable create or delete flows while the device is offline unless the app adds an explicit queued-write design.
+- Authenticated API requests go through `lib/api/client.ts` so token refresh, `Authorization`, and `X-Guild-ID` behavior stay centralized. The one exception is the Siri intent (`native/ios/AddGroceryIntent.swift`), which calls `POST /groceries` with the `gbi_` intent token. See `docs/decisions/2026-12-03-2235-siri-add-grocery-intent-token.md`.
+- The intent token lives only in its own keychain item (`net.grocerybot.voice`), never in AsyncStorage. Swift code never reads the access or refresh tokens.
+- Offline mode is read-only, Siri included. Do not enable create or delete flows while the device is offline unless the app adds an explicit queued-write design.
+- Every Swift file in `native/ios/` is compiled into the iOS app target (Expo inline modules). Inline modules there are registered by file name: each file name must match its `Module` class name.
 - Batch grocery deletion is capped at 100 ids per request.
 
 ## CI
