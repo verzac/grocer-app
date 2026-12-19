@@ -16,7 +16,7 @@ Re-mint while the stored token has fewer than 23 days left (about weekly). JS ch
 
 On a 401, Swift deletes the stored token only if it is still the one it sent, and Siri asks the user to open GroceryApp to reconnect. Later attempts find no token and say "Open GroceryApp to set up Siri"; opening the app re-mints. If JS re-minted while the request was in flight (the mint revokes the old token) and has already stored the newer token, Swift keeps it and Siri asks the user to try again. If JS has not stored it yet, Siri says to reconnect, and the newer token lands moments later. The read and delete are not atomic, so a store that lands between them can still be deleted; the next foreground re-mints. While the kill switch is on, Siri also gets 401 and deletes the token; recovery needs the app to be opened after the switch is off.
 
-App Shortcut phrases are compiled into the app. iOS registers them at install. JS calls `refreshShortcutsAsync()` once per app version.
+App Shortcut phrases are compiled into the app. iOS registers them at install. The phrases have no parameters, so nothing needs re-indexing at runtime; `AppIntentsSetup` still calls `updateAppShortcutParameters()` on launch, as the `expo-app-intents` scaffold does. JS does not call `refreshShortcutsAsync()`.
 
 Android: the JS paths are no-ops because the native modules are absent. `expo-app-intents` and its `@expo/ui` dependency are excluded from Android autolinking in `package.json`, so the Android binary does not include their native code. The `@expo/ui` JS is still in the Android bundle, because expo-router imports it optionally; on Android its native module is missing and expo-router ignores it. This costs bundle size only.
 
