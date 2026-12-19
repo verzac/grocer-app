@@ -33,7 +33,7 @@ A queue replayed by JS was considered and dropped. Without an idempotency key on
 - **Demo accounts:** Siri says "Open GroceryApp to set up Siri", which cannot succeed. Hiding Siri for demo sessions needs a demo flag from the server.
 - **Lost device:** the token works for whatever lifetime is left, and only for adding items. A new login revokes it, and so does a logout that reaches the server. An offline logout, or a failed `/auth/logout`, clears only the local copy; the server token stays valid until it expires or the next login.
 - **Locked before first unlock since boot:** the keychain item cannot be read. Siri asks the user to unlock once.
-- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `app-intents/` to the fingerprint, because inline Swift modules are not hashed by default. `@expo/fingerprint` has no per-platform extra sources, so a Swift-only change in `app-intents/` also changes the Android runtime version and needs a new Android binary. Accepted: these changes are expected to be rare.
+- **Ship:** native code. The fingerprint runtime needs a new binary. EAS Update does not deliver this to older builds. `fingerprint.config.js` adds `native/ios/` to the fingerprint, because inline Swift modules are not hashed by default. `@expo/fingerprint` has no per-platform extra sources, so a Swift-only change in `native/ios/` also changes the Android runtime version and needs a new Android binary. Accepted: these changes are expected to be rare.
 
 ## Verification
 

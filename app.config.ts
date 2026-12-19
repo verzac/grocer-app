@@ -59,7 +59,7 @@ const config: ExpoConfig = {
     'expo-background-task',
     'expo-status-bar',
     'expo-web-browser',
-    'expo-app-intents',
+    ['expo-app-intents', { directory: 'native/ios' }],
     [
       'expo-splash-screen',
       {
@@ -72,7 +72,7 @@ const config: ExpoConfig = {
   experiments: {
     typedRoutes: true,
     inlineModules: {
-      watchedDirectories: ['app-intents'],
+      watchedDirectories: ['native/ios'],
     },
   },
   extra: {
