@@ -37,15 +37,15 @@ export function setVoiceCommandContext(
   native?.setContext(guildId, apiBaseUrl)
 }
 
-let generation = 0
+let sessionCounter = 0
 
-/** Changes on every clear, so a mint that started before a logout or login does not store its result. */
-export function getVoiceCommandsGeneration(): number {
-  return generation
+/** Increments on every logout and login, so a mint that started in an earlier session can tell and drop its result. */
+export function getSessionCounter(): number {
+  return sessionCounter
 }
 
 export function clearNativeVoiceCommands(): void {
-  generation += 1
+  sessionCounter += 1
   try {
     native?.clear()
   } catch (e) {
