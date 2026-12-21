@@ -19,7 +19,7 @@ export function useVoiceCommandsSync(): void {
   const { mutate } = useSWR(online ? 'voice-commands-sync' : null, async () => {
     await ensureIntentToken()
     const guildId = await getSelectedGuildId()
-    await syncVoiceCommandContext(guildId)
+    syncVoiceCommandContext(guildId)
     return true
   })
 

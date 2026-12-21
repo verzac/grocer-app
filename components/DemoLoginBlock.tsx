@@ -5,7 +5,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button } from '@/components/ui/Button'
 import { useDemoLogin } from '@/hooks/data/useDemoLogin'
 import { setTokens } from '@/lib/storage/secureTokens'
-import { clearNativeVoiceCommands } from '@/lib/voice-commands/native'
+import { clearVoiceCommands } from '@/lib/voice-commands/native'
 
 export function DemoLoginBlock() {
   const router = useRouter()
@@ -43,7 +43,7 @@ export function DemoLoginBlock() {
               data.refresh_token,
               data.expires_in,
             )
-            clearNativeVoiceCommands()
+            await clearVoiceCommands()
             router.replace('/(app)')
           } catch (e) {
             const msg = e instanceof Error ? e.message : 'Demo login failed'

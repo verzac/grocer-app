@@ -10,33 +10,20 @@ jest.mock('expo-secure-store', () => ({
   },
 }))
 
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  __esModule: true,
-  default: {
-    removeItem: async (key: string) => {
-      mockCalls.push(`AsyncStorage.remove ${key}`)
-    },
-  },
-}))
-
 jest.mock('@/lib/voice-commands/native', () => ({
-  VOICE_INTENT_TOKEN_BLOCKED_UNTIL_KEY: 'voice:intent-token-blocked-until',
-  clearNativeVoiceCommands: () => {
-    mockCalls.push('clearNativeVoiceCommands')
+  clearVoiceCommands: async () => {
+    mockCalls.push('clearVoiceCommands')
   },
 }))
 
 describe('clearTokens', () => {
-  it('clears the Siri state before removing the 403 block', async () => {
+  it('deletes the session tokens and clears the Siri state', async () => {
     await clearTokens()
     expect(mockCalls).toEqual([
       'SecureStore.delete gb_access_token',
       'SecureStore.delete gb_refresh_token',
       'SecureStore.delete gb_access_expires_at_ms',
-      // Clearing first bumps the session counter, so an in-flight mint
-      // cannot set the block again after it is removed.
-      'clearNativeVoiceCommands',
-      'AsyncStorage.remove voice:intent-token-blocked-until',
+      'clearVoiceCommands',
     ])
   })
 })

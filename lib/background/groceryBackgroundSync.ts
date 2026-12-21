@@ -30,14 +30,14 @@ TaskManager.defineTask(GROCERY_BACKGROUND_SYNC_TASK, async () => {
     const guilds = guildsRes.guilds
     if (guilds.length === 0) {
       console.log('###backgroundSync: no guilds, skipping grocery fetch')
-      await syncVoiceCommandContext(null)
+      syncVoiceCommandContext(null)
       return BackgroundTask.BackgroundTaskResult.Success
     }
 
     let guildId = await getSelectedGuildId()
     const ids = new Set(guilds.map((g) => g.id))
     if (!guildId || !ids.has(guildId)) guildId = guilds[0].id
-    await syncVoiceCommandContext(guildId)
+    syncVoiceCommandContext(guildId)
 
     const groceryData = await getGroceryLists(guildId)
     await saveGroceryListsCache(guildId, groceryData, Date.now())

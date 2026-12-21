@@ -56,7 +56,7 @@ jest.mock('@/lib/voice-commands', () => ({
   ensureIntentToken: async () => {
     mockState.calls.push('ensureIntentToken')
   },
-  syncVoiceCommandContext: async (guildId: string | null) => {
+  syncVoiceCommandContext: (guildId: string | null) => {
     mockState.calls.push(`syncVoiceCommandContext ${guildId}`)
   },
 }))

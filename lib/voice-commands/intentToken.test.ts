@@ -98,7 +98,7 @@ jest.mock('@/lib/api/client', () => ({
 }))
 
 let ensureIntentToken: typeof IntentTokenModule.ensureIntentToken
-let clearNativeVoiceCommands: typeof NativeModule.clearNativeVoiceCommands
+let clearVoiceCommands: typeof NativeModule.clearVoiceCommands
 let logs: string[]
 
 /** Lets pending promise callbacks run. */
@@ -129,9 +129,9 @@ beforeEach(() => {
   ensureIntentToken = (
     require('@/lib/voice-commands/intentToken') as typeof IntentTokenModule
   ).ensureIntentToken
-  clearNativeVoiceCommands = (
+  clearVoiceCommands = (
     require('@/lib/voice-commands/native') as typeof NativeModule
-  ).clearNativeVoiceCommands
+  ).clearVoiceCommands
 })
 
 function storeToken(daysLeft: number) {
@@ -266,7 +266,7 @@ describe('ensureIntentToken', () => {
       mock.mintMode = 'deferred'
       const pending = ensureIntentToken()
       await flush()
-      clearNativeVoiceCommands()
+      await clearVoiceCommands()
 
       mock.mints[0].succeed()
       await pending
@@ -278,7 +278,7 @@ describe('ensureIntentToken', () => {
       mock.mintMode = 'deferred'
       const pending = ensureIntentToken()
       await flush()
-      clearNativeVoiceCommands()
+      await clearVoiceCommands()
 
       mock.mints[0].fail(403)
       await pending
@@ -290,7 +290,7 @@ describe('ensureIntentToken', () => {
       mock.mintMode = 'deferred'
       const oldSession = ensureIntentToken()
       await flush()
-      clearNativeVoiceCommands()
+      await clearVoiceCommands()
       const newSession = ensureIntentToken()
       await flush()
       expect(mock.mints).toHaveLength(1)
