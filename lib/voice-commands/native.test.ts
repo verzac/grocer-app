@@ -4,6 +4,8 @@ import type * as NativeModule from '@/lib/voice-commands/native'
 
 const mockState = {
   available: true,
+  /** False simulates Android, where the inline Swift module does not exist. */
+  nativePresent: true,
   expiresAt: null as unknown,
   clearThrows: false,
   setContextThrows: false,
@@ -28,25 +30,29 @@ jest.mock('expo-app-intents', () => ({
 }))
 
 jest.mock('expo-modules-core', () => ({
-  requireOptionalNativeModule: () => ({
-    setIntentToken: () => mockState.calls.push('setIntentToken'),
-    getIntentTokenExpiresAt: () => mockState.expiresAt,
-    setContext: (guildId: string | null, apiBaseUrl: string) => {
-      mockState.calls.push(`setContext ${guildId} ${apiBaseUrl}`)
-      if (mockState.setContextThrows) throw new Error('setContext failed')
-    },
-    clear: () => {
-      mockState.calls.push('clear')
-      if (mockState.clearThrows) throw new Error('clear failed')
-    },
-  }),
+  requireOptionalNativeModule: () =>
+    mockState.nativePresent ? mockNativeModule : null,
 }))
+
+const mockNativeModule = {
+  setIntentToken: () => mockState.calls.push('setIntentToken'),
+  getIntentTokenExpiresAt: () => mockState.expiresAt,
+  setContext: (guildId: string | null, apiBaseUrl: string) => {
+    mockState.calls.push(`setContext ${guildId} ${apiBaseUrl}`)
+    if (mockState.setContextThrows) throw new Error('setContext failed')
+  },
+  clear: () => {
+    mockState.calls.push('clear')
+    if (mockState.clearThrows) throw new Error('clear failed')
+  },
+}
 
 let native: typeof NativeModule
 
 beforeEach(() => {
   Object.assign(mockState, {
     available: true,
+    nativePresent: true,
     expiresAt: null,
     clearThrows: false,
     setContextThrows: false,
@@ -127,5 +133,28 @@ describe('syncVoiceCommandContext', () => {
   it('does not throw when the native call fails', () => {
     mockState.setContextThrows = true
     expect(() => native.syncVoiceCommandContext('guild-1')).not.toThrow()
+  })
+})
+
+describe('on Android (no native module)', () => {
+  beforeEach(() => {
+    mockState.available = false
+    mockState.nativePresent = false
+    jest.resetModules()
+    native = require('@/lib/voice-commands/native') as typeof NativeModule
+  })
+
+  it('reports Siri as unavailable', () => {
+    expect(native.isVoiceCommandsAvailable()).toBe(false)
+  })
+
+  it('makes every call a no-op without throwing', async () => {
+    expect(() => native.syncVoiceCommandContext('guild-1')).not.toThrow()
+    expect(native.getNativeIntentTokenExpiresAt()).toBeNull()
+    expect(() => native.setNativeIntentToken('gbi_x', 1)).not.toThrow()
+    await expect(native.clearVoiceCommands()).resolves.toBeUndefined()
+    expect(mockState.calls).toEqual([
+      'AsyncStorage.remove voice:intent-token-blocked-until',
+    ])
   })
 })

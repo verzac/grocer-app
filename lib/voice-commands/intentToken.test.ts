@@ -17,6 +17,8 @@ const mock = {
   online: true,
   netinfoThrows: false,
   available: true,
+  /** False simulates Android, where the inline Swift module does not exist. */
+  nativePresent: true,
   nativeToken: null as string | null,
   nativeExpiresAt: null as number | null,
   readThrows: false,
@@ -61,22 +63,25 @@ jest.mock('expo-app-intents', () => ({
 }))
 
 jest.mock('expo-modules-core', () => ({
-  requireOptionalNativeModule: () => ({
-    setIntentToken: (token: string, expiresAtMs: number) => {
-      if (mock.storeThrows) throw new Error('keychain write failed')
-      mock.nativeToken = token
-      mock.nativeExpiresAt = expiresAtMs
-    },
-    getIntentTokenExpiresAt: () => {
-      if (mock.readThrows) throw new Error('keychain locked')
-      return mock.nativeToken ? mock.nativeExpiresAt : null
-    },
-    setContext: () => {},
-    clear: () => {
-      mock.nativeToken = null
-      mock.nativeExpiresAt = null
-    },
-  }),
+  requireOptionalNativeModule: () =>
+    !mock.nativePresent
+      ? null
+      : {
+          setIntentToken: (token: string, expiresAtMs: number) => {
+            if (mock.storeThrows) throw new Error('keychain write failed')
+            mock.nativeToken = token
+            mock.nativeExpiresAt = expiresAtMs
+          },
+          getIntentTokenExpiresAt: () => {
+            if (mock.readThrows) throw new Error('keychain locked')
+            return mock.nativeToken ? mock.nativeExpiresAt : null
+          },
+          setContext: () => {},
+          clear: () => {
+            mock.nativeToken = null
+            mock.nativeExpiresAt = null
+          },
+        },
 }))
 
 jest.mock('@/lib/api/client', () => ({
@@ -109,6 +114,7 @@ beforeEach(() => {
     online: true,
     netinfoThrows: false,
     available: true,
+    nativePresent: true,
     nativeToken: null,
     nativeExpiresAt: null,
     readThrows: false,
@@ -170,6 +176,19 @@ describe('ensureIntentToken', () => {
       mock.available = false
       await ensureIntentToken()
       expect(mock.mints).toHaveLength(0)
+    })
+
+    it('does nothing on Android, where the native module does not exist', async () => {
+      mock.available = false
+      mock.nativePresent = false
+      // Would log a failure if the check got as far as NetInfo.
+      mock.netinfoThrows = true
+      jest.resetModules()
+      const android =
+        require('@/lib/voice-commands/intentToken') as typeof IntentTokenModule
+      await expect(android.ensureIntentToken()).resolves.toBeUndefined()
+      expect(mock.mints).toHaveLength(0)
+      expect(logs).toEqual([])
     })
 
     it('skips while offline', async () => {
