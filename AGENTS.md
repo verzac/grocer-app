@@ -31,9 +31,10 @@ Use pnpm.
 - Start dev server: `pnpm start`
 - Platform shortcuts: `pnpm run ios`, `pnpm run android`, `pnpm run web`
 - Type check: `pnpm run typecheck`
+- Unit tests: `pnpm test` (watch: `pnpm run test:watch`)
 - Format touched files: `pnpm run format:paths -- app/foo.tsx ...`
 
-There is no automated test suite in this repository yet. For behavior changes, run `pnpm run typecheck` and use the relevant checklist in `e2e.md`. Do not run EAS build, submit, or update commands unless explicitly requested.
+Unit tests use Jest with the `jest-expo` preset. Put tests next to the code as `*.test.ts(x)` and import `describe`, `it`, `expect` and `jest` from `@jest/globals` (TypeScript 6 does not load `@types/*` globals by default; type mocks explicitly, e.g. `jest.fn<() => Promise<string>>()`). Unit tests cover logic only; for behavior changes also use the relevant checklist in `e2e.md`. Do not run EAS build, submit, or update commands unless explicitly requested.
 
 ## Code Style
 
@@ -62,5 +63,6 @@ When adding a new **non-code** top-level folder (docs, tooling, editor config, e
 Before handing off code changes:
 
 - Run `pnpm run typecheck`.
+- Run `pnpm test`, and add or update tests for changed logic where practical.
 - Run `pnpm run format:paths -- ...` on files you changed.
 - For OAuth, guild selection, grocery CRUD, token refresh, logout, or offline behavior, verify the matching section of `e2e.md` or state clearly what was not run.
