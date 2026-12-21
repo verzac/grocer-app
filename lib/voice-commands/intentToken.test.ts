@@ -252,9 +252,10 @@ describe('ensureIntentToken', () => {
       expect(logs).toContain('###voice: mint failed')
     })
 
-    it('rejects on a local error and frees the slot for the next call', async () => {
+    it('logs a local error, resolves, and frees the slot for the next call', async () => {
       mock.netinfoThrows = true
-      await expect(ensureIntentToken()).rejects.toThrow('netinfo failed')
+      await expect(ensureIntentToken()).resolves.toBeUndefined()
+      expect(logs).toContain('###voice: intent token check failed')
       mock.netinfoThrows = false
       await ensureIntentToken()
       expect(mock.mints).toHaveLength(1)

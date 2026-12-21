@@ -1,32 +1,30 @@
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
-import useSWR from 'swr'
 
 import { useOnline } from '@/hooks/useOnline'
 import { getSelectedGuildId } from '@/lib/storage/guildSelection'
-import {
-  ensureIntentToken,
-  syncVoiceCommandContext,
-} from '@/lib/voice-commands'
+import { ensureIntentToken } from '@/lib/voice-commands/intentToken'
+import { syncVoiceCommandContext } from '@/lib/voice-commands/native'
+
+async function syncVoiceCommands(): Promise<void> {
+  syncVoiceCommandContext(await getSelectedGuildId())
+  await ensureIntentToken()
+}
 
 /**
- * Mints the Siri token when online and pushes the selected server to Swift.
- * Also runs on every return to the foreground: SWR focus revalidation does not
- * fire in React Native, and Siri asks the user to open the app after a 401.
+ * While online, pushes the selected server to Swift and mints the Siri token if due: on mount,
+ * when connectivity returns, and on every return to the foreground (Siri asks the user to open
+ * the app after a 401). Overlapping runs share one mint inside `ensureIntentToken`.
  */
 export function useVoiceCommandsSync(): void {
   const online = useOnline()
-  const { mutate } = useSWR(online ? 'voice-commands-sync' : null, async () => {
-    await ensureIntentToken()
-    const guildId = await getSelectedGuildId()
-    syncVoiceCommandContext(guildId)
-    return true
-  })
 
   useEffect(() => {
+    if (!online) return
+    void syncVoiceCommands()
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void mutate()
+      if (state === 'active') void syncVoiceCommands()
     })
     return () => sub.remove()
-  }, [mutate])
+  }, [online])
 }

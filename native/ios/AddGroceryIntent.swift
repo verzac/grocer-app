@@ -22,11 +22,21 @@ struct AddGroceryItemIntent: AppIntent {
       return .result(dialog: "Please open GroceryApp to set up Siri.")
     case .ready(let credentials):
       let dialog = await post(item: trimmed, credentials: credentials)
-      return .result(dialog: "\(dialog)")
+      return .result(dialog: dialog)
     }
   }
 
-  private func post(item: String, credentials: VoiceCommandStore.Credentials) async -> String {
+  private static var couldNotConfirm: IntentDialog {
+    "I couldn't confirm that was added. Please check GroceryApp."
+  }
+  private static var couldNotAdd: IntentDialog {
+    "I couldn't add that. Please try again in GroceryApp."
+  }
+
+  private func post(
+    item: String,
+    credentials: VoiceCommandStore.Credentials
+  ) async -> IntentDialog {
     do {
       let status = try await postGrocery(item: item, credentials: credentials)
       if (200...299).contains(status) {
@@ -49,15 +59,15 @@ struct AddGroceryItemIntent: AppIntent {
       }
       if (500...599).contains(status) {
         // A gateway error or server timeout can arrive after the item was saved.
-        return "I couldn't confirm that was added. Please check GroceryApp."
+        return Self.couldNotConfirm
       }
-      return "I couldn't add that. Please try again in GroceryApp."
+      return Self.couldNotAdd
     } catch let error as URLError where Self.mayHaveReachedServer(error) {
-      return "I couldn't confirm that was added. Please check GroceryApp."
+      return Self.couldNotConfirm
     } catch let error as URLError where Self.isOffline(error) {
       return "I couldn't reach GroceryBot. Please try again when you're online."
     } catch {
-      return "I couldn't add that. Please try again in GroceryApp."
+      return Self.couldNotAdd
     }
   }
 

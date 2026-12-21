@@ -35,6 +35,17 @@ export async function setTokens(
   )
 }
 
+/** Stores the tokens from a login. Token refresh uses `setTokens` instead. */
+export async function startSession(
+  access: string,
+  refresh: string,
+  expiresInSeconds: number,
+): Promise<void> {
+  await setTokens(access, refresh, expiresInSeconds)
+  // Login revokes the server's intent token; drop any local copy.
+  await clearVoiceCommands()
+}
+
 export async function clearTokens(): Promise<void> {
   await SecureStore.deleteItemAsync(ACCESS)
   await SecureStore.deleteItemAsync(REFRESH)

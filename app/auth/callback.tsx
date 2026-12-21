@@ -10,9 +10,8 @@ import { getDiscordOAuthRedirectUri } from '@/lib/config'
 import {
   clearPendingOAuth,
   getPendingOAuth,
-  setTokens,
+  startSession,
 } from '@/lib/storage/secureTokens'
-import { clearVoiceCommands } from '@/lib/voice-commands/native'
 
 export default function OAuthCallbackScreen() {
   const router = useRouter()
@@ -60,9 +59,11 @@ export default function OAuthCallbackScreen() {
           codeVerifier: pending.codeVerifier,
           redirectUri,
         })
-        await setTokens(data.access_token, data.refresh_token, data.expires_in)
-        // Login revokes the server's intent token; drop any local copy.
-        await clearVoiceCommands()
+        await startSession(
+          data.access_token,
+          data.refresh_token,
+          data.expires_in,
+        )
         await clearPendingOAuth()
         await registerGroceryBackgroundSyncIfNeeded()
         console.log('###callback: token exchange ok')

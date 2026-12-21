@@ -1,14 +1,22 @@
-import { describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-import { clearTokens } from '@/lib/storage/secureTokens'
+import { clearTokens, startSession } from '@/lib/storage/secureTokens'
 
 const mockCalls: string[] = []
 
 jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+  setItemAsync: async (key: string) => {
+    mockCalls.push(`SecureStore.set ${key}`)
+  },
   deleteItemAsync: async (key: string) => {
     mockCalls.push(`SecureStore.delete ${key}`)
   },
 }))
+
+beforeEach(() => {
+  mockCalls.length = 0
+})
 
 jest.mock('@/lib/voice-commands/native', () => ({
   clearVoiceCommands: async () => {
@@ -23,6 +31,18 @@ describe('clearTokens', () => {
       'SecureStore.delete gb_access_token',
       'SecureStore.delete gb_refresh_token',
       'SecureStore.delete gb_access_expires_at_ms',
+      'clearVoiceCommands',
+    ])
+  })
+})
+
+describe('startSession', () => {
+  it('stores the session tokens, then clears the Siri state', async () => {
+    await startSession('access', 'refresh', 900)
+    expect(mockCalls).toEqual([
+      'SecureStore.set gb_access_token',
+      'SecureStore.set gb_refresh_token',
+      'SecureStore.set gb_access_expires_at_ms',
       'clearVoiceCommands',
     ])
   })

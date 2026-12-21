@@ -7,10 +7,8 @@ import {
   saveGuildsCache,
 } from '@/lib/storage/offlineCache'
 import { getSelectedGuildId } from '@/lib/storage/guildSelection'
-import {
-  ensureIntentToken,
-  syncVoiceCommandContext,
-} from '@/lib/voice-commands'
+import { ensureIntentToken } from '@/lib/voice-commands/intentToken'
+import { syncVoiceCommandContext } from '@/lib/voice-commands/native'
 
 /** Task name must match registration and `TaskManager.defineTask`. */
 export const GROCERY_BACKGROUND_SYNC_TASK = 'grocery-background-sync'

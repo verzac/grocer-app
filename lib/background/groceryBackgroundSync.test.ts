@@ -52,10 +52,13 @@ jest.mock('@/lib/storage/guildSelection', () => ({
   getSelectedGuildId: async () => mockState.selectedGuildId,
 }))
 
-jest.mock('@/lib/voice-commands', () => ({
+jest.mock('@/lib/voice-commands/intentToken', () => ({
   ensureIntentToken: async () => {
     mockState.calls.push('ensureIntentToken')
   },
+}))
+
+jest.mock('@/lib/voice-commands/native', () => ({
   syncVoiceCommandContext: (guildId: string | null) => {
     mockState.calls.push(`syncVoiceCommandContext ${guildId}`)
   },

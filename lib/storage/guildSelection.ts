@@ -13,7 +13,7 @@ export async function setSelectedGuildId(id: string): Promise<void> {
   syncVoiceCommandContext(id)
 }
 
+/** Logout only. Siri's copy is already cleared by `clearTokens`. */
 export async function clearSelectedGuildId(): Promise<void> {
   await AsyncStorage.removeItem(KEY)
-  syncVoiceCommandContext(null)
 }

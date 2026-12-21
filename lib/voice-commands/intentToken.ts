@@ -19,7 +19,10 @@ const BLOCK_AFTER_403_MS = 60 * 60 * 1000
 /** The check in progress. Callers from the same session share it. */
 let inFlight: { sessionCounter: number; done: Promise<void> } | null = null
 
-/** Mints a Siri intent token when none is stored or the stored one is due for renewal. */
+/**
+ * Mints a Siri intent token when none is stored or the stored one is due for renewal.
+ * Best-effort: failures are logged and the promise never rejects.
+ */
 export function ensureIntentToken(): Promise<void> {
   if (!isVoiceCommandsAvailable()) return Promise.resolve()
   const sessionCounter = getSessionCounter()
@@ -32,6 +35,8 @@ export function ensureIntentToken(): Promise<void> {
     await previous?.catch(() => {})
     try {
       await refreshIfDue(sessionCounter)
+    } catch (e) {
+      console.log('###voice: intent token check failed', e)
     } finally {
       // A newer session's check may already hold the slot; leave it.
       if (inFlight?.sessionCounter === sessionCounter) inFlight = null
