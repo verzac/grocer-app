@@ -61,6 +61,11 @@ Unit tests use Jest with the `jest-expo` preset. Put tests next to the code as `
 
 When adding a new **non-code** top-level folder (docs, tooling, editor config, etc.), add a matching entry to `paths-ignore` in `.github/workflows/ci.yml` so pushes that touch only that folder do not run CI or EAS Update.
 
+## Pull Requests
+
+- Format PR titles as semantic commits: `type(optional-scope): summary`, e.g. `feat: add new thingy to foo`. Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- Use `.github/PULL_REQUEST_TEMPLATE.md` for the PR body. GitHub does not apply it to PRs created through the API, so read the file, fill in every section following its comments, and delete the comments before submitting.
+
 ## Verification
 
 Before handing off code changes:
