@@ -12,6 +12,8 @@ AGENTS: how to use this template
 
 <!--
 Bullet points. The problem or goal, and who has it. Do not describe the code here.
+Use only reasons a human gave you or that are written down (issue, decision record, code comment). Do not infer the why from the diff.
+If any of it is missing or unclear, ask the human before opening the PR. If nobody can answer, write "Unknown" and the open question.
 Link the issue or the `docs/decisions/` record if there is one.
 -->
 

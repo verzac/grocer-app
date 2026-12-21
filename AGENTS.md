@@ -65,6 +65,7 @@ When adding a new **non-code** top-level folder (docs, tooling, editor config, e
 
 - Format PR titles as semantic commits: `type(optional-scope): summary`, e.g. `feat: add new thingy to foo`. Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
 - Use `.github/PULL_REQUEST_TEMPLATE.md` for the PR body. GitHub does not apply it to PRs created through the API, so read the file, fill in every section following its comments, and delete the comments before submitting.
+- If the why of the change is missing or unclear, ask the human before opening the PR. Do not infer it from the diff.
 
 ## Verification
 
