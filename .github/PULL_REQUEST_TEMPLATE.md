@@ -53,7 +53,8 @@ Shared JS affects both platforms. Also name narrower groups where relevant: tabl
 **Rollback:**
 
 <!--
-Give the steps for this PR, not a generic "revert the PR". Facts to work from:
+Write only "N/A" if nothing in the PR is deployed: docs, tests, CI, or dev tooling that leaves the EAS fingerprint unchanged (see the deployment checklist).
+Otherwise give the steps for this PR, not a generic "revert the PR". Facts to work from:
 - JS-only change: revert on `main`. CI publishes the EAS Update to development and preview; production waits for manual approval.
 - Native change (new build needed): EAS Update cannot remove native code. A full revert also restores the old fingerprint,
   so its update does not reach users on the new build. They need a JS-only fix that leaves the native inputs untouched, or another store release.
