@@ -29,7 +29,10 @@ If the why is missing or unclear, ask before opening the PR. If nobody can answe
 
 ### Other changes
 
-<!-- Use bullet points. What changed without affecting behavior? Refactors, renames, tests, docs, tooling, dependency bumps. -->
+<!--
+Use bullet points. What changed without affecting behavior? Refactors, renames, tests, docs, tooling, dependency bumps.
+If a refactor changes behavior, put that part under "New changes".
+-->
 
 -
 
