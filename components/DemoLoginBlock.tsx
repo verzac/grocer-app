@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { Button } from '@/components/ui/Button'
 import { useDemoLogin } from '@/hooks/data/useDemoLogin'
-import { setTokens } from '@/lib/storage/secureTokens'
+import { startSession } from '@/lib/storage/secureTokens'
 
 export function DemoLoginBlock() {
   const router = useRouter()
@@ -37,7 +37,7 @@ export function DemoLoginBlock() {
           setError(null)
           try {
             const data = await trigger(password)
-            await setTokens(
+            await startSession(
               data.access_token,
               data.refresh_token,
               data.expires_in,

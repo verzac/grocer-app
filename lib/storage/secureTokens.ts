@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
 
+import { clearVoiceCommands } from '@/lib/voice-commands/native'
+
 const ACCESS = 'gb_access_token'
 const REFRESH = 'gb_refresh_token'
 const EXPIRES_AT = 'gb_access_expires_at_ms'
@@ -33,10 +35,22 @@ export async function setTokens(
   )
 }
 
+/** Stores the tokens from a login. Token refresh uses `setTokens` instead. */
+export async function startSession(
+  access: string,
+  refresh: string,
+  expiresInSeconds: number,
+): Promise<void> {
+  await setTokens(access, refresh, expiresInSeconds)
+  // Login revokes the server's intent token; drop any local copy.
+  await clearVoiceCommands()
+}
+
 export async function clearTokens(): Promise<void> {
   await SecureStore.deleteItemAsync(ACCESS)
   await SecureStore.deleteItemAsync(REFRESH)
   await SecureStore.deleteItemAsync(EXPIRES_AT)
+  await clearVoiceCommands()
 }
 
 export async function getAccessExpiresAt(): Promise<number | null> {

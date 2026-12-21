@@ -7,6 +7,8 @@ import {
   saveGuildsCache,
 } from '@/lib/storage/offlineCache'
 import { getSelectedGuildId } from '@/lib/storage/guildSelection'
+import { ensureIntentToken } from '@/lib/voice-commands/intentToken'
+import { syncVoiceCommandContext } from '@/lib/voice-commands/native'
 
 /** Task name must match registration and `TaskManager.defineTask`. */
 export const GROCERY_BACKGROUND_SYNC_TASK = 'grocery-background-sync'
@@ -21,16 +23,19 @@ TaskManager.defineTask(GROCERY_BACKGROUND_SYNC_TASK, async () => {
   try {
     const guildsRes = await getGuilds()
     await saveGuildsCache(guildsRes.guilds)
+    await ensureIntentToken()
 
     const guilds = guildsRes.guilds
     if (guilds.length === 0) {
       console.log('###backgroundSync: no guilds, skipping grocery fetch')
+      syncVoiceCommandContext(null)
       return BackgroundTask.BackgroundTaskResult.Success
     }
 
     let guildId = await getSelectedGuildId()
     const ids = new Set(guilds.map((g) => g.id))
     if (!guildId || !ids.has(guildId)) guildId = guilds[0].id
+    syncVoiceCommandContext(guildId)
 
     const groceryData = await getGroceryLists(guildId)
     await saveGroceryListsCache(guildId, groceryData, Date.now())

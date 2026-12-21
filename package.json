@@ -31,6 +31,7 @@
     "@react-native-community/netinfo": "^12.0.1",
     "@react-native-vector-icons/ionicons": "^13.1.2",
     "expo": "~58.0.25",
+    "expo-app-intents": "~0.5.20",
     "expo-auth-session": "^58.0.18",
     "expo-background-task": "~58.0.13",
     "expo-constants": "^58.0.16",
@@ -64,7 +65,14 @@
     "autolinking": {
       "exclude": [
         "@expo/dom-webview"
-      ]
+      ],
+      "android": {
+        "exclude": [
+          "@expo/dom-webview",
+          "expo-app-intents",
+          "@expo/ui"
+        ]
+      }
     }
   },
   "jest": {

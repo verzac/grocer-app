@@ -10,7 +10,7 @@ import { getDiscordOAuthRedirectUri } from '@/lib/config'
 import {
   clearPendingOAuth,
   getPendingOAuth,
-  setTokens,
+  startSession,
 } from '@/lib/storage/secureTokens'
 
 export default function OAuthCallbackScreen() {
@@ -59,7 +59,11 @@ export default function OAuthCallbackScreen() {
           codeVerifier: pending.codeVerifier,
           redirectUri,
         })
-        await setTokens(data.access_token, data.refresh_token, data.expires_in)
+        await startSession(
+          data.access_token,
+          data.refresh_token,
+          data.expires_in,
+        )
         await clearPendingOAuth()
         await registerGroceryBackgroundSyncIfNeeded()
         console.log('###callback: token exchange ok')
