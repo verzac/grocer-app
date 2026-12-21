@@ -19,7 +19,7 @@ struct AddGroceryItemIntent: AppIntent {
     case .needsUnlock:
       return .result(dialog: "Unlock your iPhone once, then try again.")
     case .needsSetup:
-      return .result(dialog: "Open GroceryApp to set up Siri.")
+      return .result(dialog: "Please open GroceryApp to set up Siri.")
     case .ready(let credentials):
       let dialog = await post(item: trimmed, credentials: credentials)
       return .result(dialog: "\(dialog)")
@@ -30,31 +30,34 @@ struct AddGroceryItemIntent: AppIntent {
     do {
       let status = try await postGrocery(item: item, credentials: credentials)
       if (200...299).contains(status) {
-        return "Added \(item)."
+        return "I added \(item)."
       }
       if status == 401 {
         if VoiceCommandStore.deleteToken(ifMatches: credentials.token) {
-          return "Open GroceryApp to reconnect Siri."
+          return "Please open GroceryApp to reconnect Siri."
         }
-        return "Siri was just reconnected. Try again."
+        // The stored token is no longer the one this request sent: the app minted a new
+        // token (revoking the sent one) while the request was in flight. The new token
+        // is kept, so the next attempt uses it.
+        return "I was just reconnected to GroceryBot. Please try again."
       }
       if status == 403 {
-        return "You no longer have access to that server in GroceryApp."
+        return "You no longer have access to that server in GroceryBot."
       }
       if status == 429 {
-        return "Try again in a moment."
+        return "Please try again in a moment."
       }
       if (500...599).contains(status) {
         // A gateway error or server timeout can arrive after the item was saved.
-        return "Couldn't confirm that was added. Check GroceryApp."
+        return "I couldn't confirm that was added. Please check GroceryApp."
       }
-      return "Couldn't add that. Try again in GroceryApp."
+      return "I couldn't add that. Please try again in GroceryApp."
     } catch let error as URLError where Self.mayHaveReachedServer(error) {
-      return "Couldn't confirm that was added. Check GroceryApp."
+      return "I couldn't confirm that was added. Please check GroceryApp."
     } catch let error as URLError where Self.isOffline(error) {
-      return "Couldn't reach GroceryApp. Try again when you're online."
+      return "I couldn't reach GroceryBot. Please try again when you're online."
     } catch {
-      return "Couldn't add that. Try again in GroceryApp."
+      return "I couldn't add that. Please try again in GroceryApp."
     }
   }
 
