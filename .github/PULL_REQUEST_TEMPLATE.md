@@ -11,7 +11,7 @@ Describe the whole PR, not only the last commit.
 ## Why
 
 <!--
-What problem does this solve, or what is it for? Who has that problem? Link the issue or `docs/decisions/` record if there is one.
+Use bullet points. What problem does this solve, or what is it for? Who has that problem? Link the issue or `docs/decisions/` record if there is one.
 
 Agents: use reasons someone gave you or wrote down, and don't guess them from the diff.
 If the why is missing or unclear, ask before opening the PR. If nobody can answer, write "Unknown" and the open question.
@@ -23,13 +23,13 @@ If the why is missing or unclear, ask before opening the PR. If nobody can answe
 
 ### New changes
 
-<!-- What behaves differently now? Features, bug fixes, changed wording, new API calls. One per bullet, as a user would notice it. -->
+<!-- Use bullet points. What behaves differently now? Features, bug fixes, changed wording, new API calls. One per bullet, as a user would notice it. -->
 
 -
 
 ### Other changes
 
-<!-- What changed without affecting behavior? Refactors, renames, tests, docs, tooling, dependency bumps. -->
+<!-- Use bullet points. What changed without affecting behavior? Refactors, renames, tests, docs, tooling, dependency bumps. -->
 
 -
 
