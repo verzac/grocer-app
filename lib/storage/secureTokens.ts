@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store'
 
+import { setSentryUser } from '@/lib/sentryUser'
 import { clearVoiceCommands } from '@/lib/voice-commands/native'
 
 const ACCESS = 'gb_access_token'
@@ -33,6 +34,7 @@ export async function setTokens(
     String(expiresAt),
     tokenStoreOptions,
   )
+  setSentryUser(access)
 }
 
 /** Stores the tokens from a login. Token refresh uses `setTokens` instead. */
@@ -50,6 +52,7 @@ export async function clearTokens(): Promise<void> {
   await SecureStore.deleteItemAsync(ACCESS)
   await SecureStore.deleteItemAsync(REFRESH)
   await SecureStore.deleteItemAsync(EXPIRES_AT)
+  setSentryUser(null)
   await clearVoiceCommands()
 }
 

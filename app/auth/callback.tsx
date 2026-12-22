@@ -71,7 +71,8 @@ export default function OAuthCallbackScreen() {
       } catch (e) {
         const msg = e instanceof Error ? e.message : 'Login failed'
         setError(msg)
-        console.log('###callback error', msg)
+        // `msg` can be a raw server response, and console output reaches Sentry.
+        console.log('###callback: token exchange failed')
       }
     }
 

@@ -91,6 +91,11 @@ jobs:
       - name: Publish update
         run: pnpm eas:update:${{ matrix.channel }} --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
 
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
+
   update-production:
     name: Publish production update
     needs: test
@@ -131,3 +136,8 @@ jobs:
 
       - name: Publish update
         run: pnpm eas:update:production --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
+
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: pnpm exec sentry-expo-upload-sourcemaps dist

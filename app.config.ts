@@ -59,6 +59,14 @@ const config: ExpoConfig = {
     'expo-background-task',
     'expo-status-bar',
     'expo-web-browser',
+    [
+      '@sentry/react-native/expo',
+      {
+        url: 'https://sentry.io/',
+        organization: 'bens-org-my',
+        project: 'grocery-app',
+      },
+    ],
     ['expo-app-intents', { directory: 'native/ios' }],
     [
       'expo-splash-screen',
@@ -80,6 +88,10 @@ const config: ExpoConfig = {
       process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://api.grocerybot.net',
     discordClientId: '815120759680532510',
     oauthRedirectUri: 'groceryapp://auth/callback',
+    // A DSN is not a secret: it only allows sending events.
+    sentryDsn:
+      process.env.EXPO_PUBLIC_SENTRY_DSN ??
+      'https://e398524b1881f1c822515497deff05ef@o1250135.ingest.us.sentry.io/4512644669571072',
     eas: {
       projectId: EAS_PROJECT_ID,
     },

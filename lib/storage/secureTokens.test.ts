@@ -18,6 +18,12 @@ beforeEach(() => {
   mockCalls.length = 0
 })
 
+jest.mock('@/lib/sentryUser', () => ({
+  setSentryUser: (token: string | null) => {
+    mockCalls.push(`setSentryUser ${token}`)
+  },
+}))
+
 jest.mock('@/lib/voice-commands/native', () => ({
   clearVoiceCommands: async () => {
     mockCalls.push('clearVoiceCommands')
@@ -31,6 +37,7 @@ describe('clearTokens', () => {
       'SecureStore.delete gb_access_token',
       'SecureStore.delete gb_refresh_token',
       'SecureStore.delete gb_access_expires_at_ms',
+      'setSentryUser null',
       'clearVoiceCommands',
     ])
   })
@@ -43,6 +50,7 @@ describe('startSession', () => {
       'SecureStore.set gb_access_token',
       'SecureStore.set gb_refresh_token',
       'SecureStore.set gb_access_expires_at_ms',
+      'setSentryUser access',
       'clearVoiceCommands',
     ])
   })
