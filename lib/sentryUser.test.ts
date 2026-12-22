@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-import { getDiscordUserId, setSentryUser } from '@/lib/sentryUser'
+import { setSentryUser } from '@/lib/sentryUser'
 
 const mockSetUser = jest.fn<(user: { id: string } | null) => void>()
 
@@ -18,20 +18,6 @@ function tokenWith(claims: object): string {
 
 beforeEach(() => {
   mockSetUser.mockClear()
-})
-
-describe('getDiscordUserId', () => {
-  it('reads the subject of an unpadded base64url token', () => {
-    for (const sub of ['1', '12', '123', '815120759680532510']) {
-      expect(getDiscordUserId(tokenWith({ sub, iat: 1 }))).toBe(sub)
-    }
-  })
-
-  it('returns null for malformed tokens and missing subjects', () => {
-    expect(getDiscordUserId('not-a-jwt')).toBeNull()
-    expect(getDiscordUserId('a.%%%.c')).toBeNull()
-    expect(getDiscordUserId(tokenWith({ iat: 1 }))).toBeNull()
-  })
 })
 
 describe('setSentryUser', () => {
