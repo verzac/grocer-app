@@ -96,12 +96,7 @@ jobs:
         continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
-            echo "::warning::SENTRY_AUTH_TOKEN is not set, so stack traces from this update will be unreadable in Sentry."
-            exit 0
-          fi
-          pnpm exec sentry-expo-upload-sourcemaps dist
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
 
   update-production:
     name: Publish production update
@@ -149,9 +144,4 @@ jobs:
         continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
-            echo "::warning::SENTRY_AUTH_TOKEN is not set, so stack traces from this update will be unreadable in Sentry."
-            exit 0
-          fi
-          pnpm exec sentry-expo-upload-sourcemaps dist
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
