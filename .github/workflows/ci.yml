@@ -92,6 +92,8 @@ jobs:
         run: pnpm eas:update:${{ matrix.channel }} --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
 
       - name: Upload source maps to Sentry
+        # The update is already live, so a failed upload should not fail the job.
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
@@ -143,6 +145,8 @@ jobs:
         run: pnpm eas:update:production --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
 
       - name: Upload source maps to Sentry
+        # The update is already live, so a failed upload should not fail the job.
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |

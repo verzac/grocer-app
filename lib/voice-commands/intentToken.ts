@@ -103,6 +103,10 @@ async function mint(sessionCounter: number): Promise<void> {
       console.log('###voice: intent token blocked')
       return
     }
-    console.log('###voice: mint failed', e)
+    // The message can be a raw server response, and console output reaches Sentry.
+    console.log(
+      '###voice: mint failed',
+      e instanceof IntentTokenRequestError ? e.status : e,
+    )
   }
 }

@@ -39,7 +39,7 @@ TaskManager.defineTask(GROCERY_BACKGROUND_SYNC_TASK, async () => {
 
     const groceryData = await getGroceryLists(guildId)
     await saveGroceryListsCache(guildId, groceryData, Date.now())
-    console.log('###backgroundSync: grocery lists cached', { guildId })
+    console.log('###backgroundSync: grocery lists cached')
     return BackgroundTask.BackgroundTaskResult.Success
   } catch (e) {
     console.log('###backgroundSync: failed', e)
