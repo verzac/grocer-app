@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native'
 import { Stack, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as WebBrowser from 'expo-web-browser'
@@ -10,7 +11,7 @@ import { clearTokens, hasSession } from '@/lib/storage/secureTokens'
 
 WebBrowser.maybeCompleteAuthSession()
 
-export default function RootLayout() {
+function RootLayout() {
   const router = useRouter()
 
   useEffect(() => {
@@ -42,3 +43,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   )
 }
+
+export default Sentry.wrap(RootLayout)

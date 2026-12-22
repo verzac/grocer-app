@@ -91,6 +91,16 @@ jobs:
       - name: Publish update
         run: pnpm eas:update:${{ matrix.channel }} --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
 
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is not set, so stack traces from this update will be unreadable in Sentry."
+            exit 0
+          fi
+          pnpm exec sentry-expo-upload-sourcemaps dist
+
   update-production:
     name: Publish production update
     needs: test
@@ -131,3 +141,13 @@ jobs:
 
       - name: Publish update
         run: pnpm eas:update:production --non-interactive --message "[Github] $(git log -1 --pretty=%B)"
+
+      - name: Upload source maps to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is not set, so stack traces from this update will be unreadable in Sentry."
+            exit 0
+          fi
+          pnpm exec sentry-expo-upload-sourcemaps dist

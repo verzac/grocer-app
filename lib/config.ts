@@ -4,6 +4,7 @@ type Extra = {
   apiBaseUrl?: string
   discordClientId?: string
   oauthRedirectUri?: string
+  sentryDsn?: string
 }
 
 /** Must match Discord OAuth2 redirect and `app.config.ts` scheme + path. */
@@ -29,4 +30,9 @@ export function getDiscordClientId(): string {
 export function getDiscordOAuthRedirectUri(): string {
   const extra = Constants.expoConfig?.extra as Extra | undefined
   return extra?.oauthRedirectUri ?? DISCORD_OAUTH_REDIRECT_URI
+}
+
+export function getSentryDsn(): string | undefined {
+  const extra = Constants.expoConfig?.extra as Extra | undefined
+  return extra?.sentryDsn
 }
