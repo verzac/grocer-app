@@ -1,9 +1,9 @@
 import { Linking, StyleSheet, Text, View } from 'react-native'
 
 import { Button } from '@/components/ui/Button'
+import { getDiscordClientId } from '@/lib/config'
 
-const BOT_INVITE_URL =
-  'https://discord.com/oauth2/authorize?client_id=815120759680532510&permissions=2048&scope=bot%20applications.commands'
+const BOT_INVITE_URL = `https://discord.com/oauth2/authorize?client_id=${getDiscordClientId()}&permissions=2048&scope=bot%20applications.commands`
 
 type Props = {
   refreshing: boolean
@@ -22,7 +22,7 @@ export function NoGuilds({ refreshing, onRefresh }: Props) {
       <Button
         title="Add GroceryBot"
         variant="secondary"
-        onPress={() => void Linking.openURL(BOT_INVITE_URL)}
+        onPress={() => Linking.openURL(BOT_INVITE_URL)}
       />
     </View>
   )

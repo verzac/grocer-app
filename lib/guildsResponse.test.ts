@@ -4,7 +4,8 @@ import type { UserGuild } from '@/lib/api/types'
 import { handleGuildsResponse } from '@/lib/guildsResponse'
 
 const mockCaptureMessage = jest.fn<(message: string, context: object) => void>()
-const mockLoad = jest.fn<() => Promise<UserGuild[] | null>>()
+const mockLoadHad = jest.fn<(userId: string) => Promise<boolean>>()
+const mockSaveHad = jest.fn<(userId: string) => Promise<void>>()
 const mockSave = jest.fn<(guilds: UserGuild[]) => Promise<void>>()
 const mockScope: { user?: { id: string } } = {}
 
@@ -15,16 +16,22 @@ jest.mock('@sentry/react-native', () => ({
 }))
 
 jest.mock('@/lib/storage/offlineCache', () => ({
-  loadGuildsCache: () => mockLoad(),
+  loadHadGuilds: (userId: string) => mockLoadHad(userId),
+  saveHadGuilds: (userId: string) => mockSaveHad(userId),
   saveGuildsCache: (guilds: UserGuild[]) => mockSave(guilds),
 }))
 
 const GUILD: UserGuild = { id: '123', name: 'Secret server', icon: null }
 
 let cache: UserGuild[] | null
+const hadGuilds = new Set<string>()
 
 beforeEach(async () => {
-  mockLoad.mockReset().mockImplementation(async () => cache)
+  hadGuilds.clear()
+  mockLoadHad.mockReset().mockImplementation(async (id) => hadGuilds.has(id))
+  mockSaveHad.mockReset().mockImplementation(async (id) => {
+    hadGuilds.add(id)
+  })
   mockSave.mockReset().mockImplementation(async (guilds) => {
     cache = guilds
   })
@@ -42,23 +49,47 @@ describe('handleGuildsResponse', () => {
     expect(mockCaptureMessage).not.toHaveBeenCalled()
   })
 
-  it('reads the old cache before saving and sends no guild data', async () => {
+  it('reports users who had servers and sends no guild data', async () => {
     await handleGuildsResponse([])
     expect(mockCaptureMessage.mock.calls).toEqual([
       [
         'Guild list is empty',
-        { level: 'warning', tags: { had_cached_guilds: true } },
+        { level: 'warning', tags: { had_guilds_before: 'true' } },
       ],
     ])
     expect(cache).toEqual([])
   })
 
-  it.each([[null], [[]]])('tags a cache of %j as false', async (cached) => {
-    cache = cached
+  it('tags a user who never had servers as false', async () => {
+    mockScope.user = { id: '43' }
     await handleGuildsResponse([])
     expect(mockCaptureMessage).toHaveBeenCalledWith(
       expect.any(String),
-      expect.objectContaining({ tags: { had_cached_guilds: false } }),
+      expect.objectContaining({ tags: { had_guilds_before: 'false' } }),
+    )
+  })
+
+  it('still tags true after an empty response and an app restart', async () => {
+    await handleGuildsResponse([])
+    mockCaptureMessage.mockReset()
+    await jest.isolateModulesAsync(async () => {
+      const restarted = jest.requireActual<
+        typeof import('@/lib/guildsResponse')
+      >('@/lib/guildsResponse')
+      await restarted.handleGuildsResponse([])
+    })
+    expect(mockCaptureMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ tags: { had_guilds_before: 'true' } }),
+    )
+  })
+
+  it('tags unknown when there is no user', async () => {
+    mockScope.user = undefined
+    await handleGuildsResponse([])
+    expect(mockCaptureMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ tags: { had_guilds_before: 'unknown' } }),
     )
   })
 
@@ -107,12 +138,12 @@ describe('handleGuildsResponse', () => {
     expect(mockSave).toHaveBeenCalledWith([])
   })
 
-  it('still reports and saves when the cache cannot be read', async () => {
-    mockLoad.mockRejectedValueOnce(new Error('storage'))
+  it('still reports and saves when storage cannot be read', async () => {
+    mockLoadHad.mockRejectedValueOnce(new Error('storage'))
     await handleGuildsResponse([])
     expect(mockCaptureMessage).toHaveBeenCalledWith(
       expect.any(String),
-      expect.objectContaining({ tags: { had_cached_guilds: 'unknown' } }),
+      expect.objectContaining({ tags: { had_guilds_before: 'unknown' } }),
     )
     expect(mockSave).toHaveBeenCalledWith([])
   })

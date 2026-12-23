@@ -2,18 +2,14 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import useSWR from 'swr'
 
 import { GuildAvatar } from '@/components/GuildAvatar'
 import { NoGuilds } from '@/components/NoGuilds'
 import { Button } from '@/components/ui/Button'
+import { useGuilds } from '@/hooks/data/useGuilds'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
-import { useOnline } from '@/hooks/useOnline'
 import { unregisterGroceryBackgroundSync } from '@/lib/background/groceryBackgroundSync'
-import { getGuilds, signOut } from '@/lib/api/client'
-import type { UserGuild } from '@/lib/api/types'
-import { handleGuildsResponse } from '@/lib/guildsResponse'
-import { loadGuildsCache } from '@/lib/storage/offlineCache'
+import { signOut } from '@/lib/api/client'
 import {
   clearSelectedGuildId,
   getSelectedGuildId,
@@ -22,28 +18,13 @@ import {
 export default function GuildsScreen() {
   const router = useRouter()
   const { isTabletLandscape } = useBreakpoint()
-  const online = useOnline()
-  const [cached, setCached] = useState<UserGuild[]>([])
+  const { online, guilds, noGuilds, error, isLoading, isValidating, mutate } =
+    useGuilds()
   const [currentId, setCurrentId] = useState<string | null>(null)
 
   useEffect(() => {
-    loadGuildsCache().then((g) => {
-      if (g?.length) setCached(g)
-    })
     getSelectedGuildId().then(setCurrentId)
   }, [])
-
-  const { data, error, isLoading, isValidating, mutate } = useSWR(
-    online ? 'guilds' : null,
-    getGuilds,
-    {
-      revalidateOnFocus: true,
-      onSuccess: (res) => void handleGuildsResponse(res.guilds),
-    },
-  )
-
-  const guilds = data?.guilds ?? cached
-  const noGuilds = online && !error && data?.guilds.length === 0
 
   const pick = async (id: string) => {
     setCurrentId(id)

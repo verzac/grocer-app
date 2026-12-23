@@ -8,17 +8,16 @@ Some Android users intermittently saw no servers and no error. That is consisten
 
 ## Decision
 
-- Both screens that fetch servers pass successful responses to `handleGuildsResponse` in `lib/guildsResponse.ts`. Failed requests, offline mode and background sync do not report.
+- Both screens fetch servers through `hooks/data/useGuilds.ts`, which passes successful responses to `handleGuildsResponse` in `lib/guildsResponse.ts`. Failed requests, offline mode and background sync do not report.
 - Send `Sentry.captureMessage('Guild list is empty')` at `warning` level. Nothing threw, so it is not an exception. The constant message groups events into one issue.
-- Tag `had_cached_guilds`, read before the response overwrites the cache. `true` means servers disappeared, which is suspicious. `false` may be someone who has not added the bot. `unknown` means the cache could not be read.
+- Tag `had_guilds_before`. `true` means servers disappeared, which is suspicious. `false` may be someone who has not added the bot. `unknown` means there was no user ID or storage could not be read. It is a string because the SDK rewrites boolean tags to `True` and `False`.
+- The tag comes from a per-user marker in AsyncStorage, set by the first non-empty response. The server cache cannot be used, because the first empty response overwrites it. The marker survives logout, because affected users often log in again.
 - Send no guild IDs or names.
 - Report once per run of empty responses. A non-empty response ends the run. So does a different Sentry user ID, which means token refreshes and logging back in to the same account do not report again.
-- Show an empty state with Refresh and Add GroceryBot, only after a successful empty response while online.
+- Show an empty state with Refresh and Add GroceryBot when the last successful response was empty, even if a later request fails. On the home screen, show it only when there are no groceries to show. Otherwise keep the list usable and add a notice.
 
 ## Consequences
 
-- Expect some noise from users who have not added GroceryBot. The run is tracked in memory, so they report once per app launch. Filter on `had_cached_guilds:true` first.
-- `had_cached_guilds` is a hint, not proof:
-  - Logout keeps the server cache, so `true` can come from a previous account on the same device.
-  - Background sync also writes the cache. If it saves an empty list first, the app later reports `false` although servers disappeared.
+- Expect some noise from users who have not added GroceryBot. The run is tracked in memory, so they report once per app launch. Filter on `had_guilds_before:true` first.
+- The marker is only set from this version on. A user whose servers were already missing when they updated is tagged `false`.
 - Sentry's default `Dedupe` integration drops a message identical to the previous error event in the same app process. A second run, or a second user, is therefore not sent unless another error event came in between. Event counts are a lower bound.

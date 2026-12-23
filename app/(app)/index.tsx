@@ -22,12 +22,11 @@ import { GuildAvatar } from '@/components/GuildAvatar'
 import { NoGuilds } from '@/components/NoGuilds'
 import { formatRelativeAgo } from '@/lib/formatRelativeAgo'
 import { Button } from '@/components/ui/Button'
-import { useOnline } from '@/hooks/useOnline'
+import { useGuilds } from '@/hooks/data/useGuilds'
 import {
   createGrocery,
   deleteGroceriesBatch,
   getGroceryLists,
-  getGuilds,
 } from '@/lib/api/client'
 import type {
   GroceryEntry,
@@ -35,11 +34,9 @@ import type {
   GuildGroceryList,
   UserGuild,
 } from '@/lib/api/types'
-import { handleGuildsResponse } from '@/lib/guildsResponse'
 import {
   loadGroceryListsCache,
   loadGroceryListsFetchedAt,
-  loadGuildsCache,
   saveGroceryListsCache,
 } from '@/lib/storage/offlineCache'
 import {
@@ -52,31 +49,15 @@ const MAX_BULK_DELETE_IDS = 100
 
 export default function GroceriesScreen() {
   const router = useRouter()
-  const online = useOnline()
-
-  const [cachedGuilds, setCachedGuilds] = useState<UserGuild[]>([])
-
-  useEffect(() => {
-    loadGuildsCache().then((g) => {
-      if (g?.length) setCachedGuilds(g)
-    })
-  }, [])
-
   const {
-    data: guildsData,
+    online,
+    guilds,
+    noGuilds,
     error: guildsError,
     mutate: mutateGuilds,
     isLoading: guildsLoading,
     isValidating: guildsValidating,
-  } = useSWR(online ? 'guilds' : null, getGuilds, {
-    revalidateOnFocus: true,
-    onSuccess: (data) => {
-      void handleGuildsResponse(data.guilds)
-    },
-  })
-
-  const guilds = guildsData?.guilds ?? cachedGuilds
-  const noGuilds = online && !guildsError && guildsData?.guilds.length === 0
+  } = useGuilds()
 
   const [selectedGuildId, setLocalGuildId] = useState<string | null>(null)
 
@@ -235,11 +216,15 @@ export default function GroceriesScreen() {
 
   const loading = online && (guildsLoading || groceryLoading)
 
+  /** Keep a list that still loads usable, even if the server list came back empty. */
+  const showNoGuilds =
+    noGuilds && groceryData == null && (!groceryLoading || !!groceryError)
+
   /** No payload yet during first online fetch; avoid All/Default-only pills until data arrives. */
   const groceriesLoadingEmptyOnline = loading && groceryData == null
 
   const showGroceryListFilterPills =
-    !noGuilds &&
+    !showNoGuilds &&
     !groceriesLoadingEmptyOnline &&
     (groceryData == null || (groceryData.grocery_lists?.length ?? 0) > 0)
 
@@ -428,8 +413,14 @@ export default function GroceriesScreen() {
         {guildsError && online && (
           <Text style={styles.warn}>{String(guildsError)}</Text>
         )}
-        {groceryError && online && !noGuilds && (
+        {groceryError && online && !showNoGuilds && (
           <Text style={styles.warn}>{String(groceryError)}</Text>
+        )}
+
+        {noGuilds && groceryData != null && (
+          <Text style={styles.warn}>
+            Could not find your servers. Showing the last one you selected.
+          </Text>
         )}
 
         {actionError && <Text style={styles.err}>{actionError}</Text>}
@@ -467,7 +458,7 @@ export default function GroceriesScreen() {
 
           <FlatList
             style={styles.groceryFlatList}
-            data={noGuilds ? [] : visibleSections}
+            data={showNoGuilds ? [] : visibleSections}
             keyExtractor={(s) => s.key}
             keyboardShouldPersistTaps="handled"
             refreshControl={
@@ -475,10 +466,10 @@ export default function GroceriesScreen() {
             }
             contentContainerStyle={styles.groceryFlatListContent}
             ListHeaderComponent={
-              noGuilds ? undefined : (groceryListHeader ?? undefined)
+              showNoGuilds ? undefined : (groceryListHeader ?? undefined)
             }
             ListEmptyComponent={
-              noGuilds ? (
+              showNoGuilds ? (
                 <NoGuilds refreshing={guildsValidating} onRefresh={onRefresh} />
               ) : (
                 <Text style={styles.empty}>
@@ -542,7 +533,7 @@ export default function GroceriesScreen() {
           />
         </View>
 
-        {!noGuilds && (
+        {!showNoGuilds && (
           <View style={styles.composerBar}>
             {selectedCount > 0 ? (
               <View style={styles.bulkRow}>

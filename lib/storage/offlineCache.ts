@@ -6,6 +6,7 @@ import type { UserGuild } from '@/lib/api/types'
 const PREFIX_GROCERY = 'offline:grocery-lists:'
 const PREFIX_GROCERY_FETCHED_AT = 'offline:grocery-fetched-at:'
 const KEY_GUILDS = 'offline:guilds'
+const PREFIX_HAD_GUILDS = 'had-guilds:'
 
 export async function saveGuildsCache(guilds: UserGuild[]): Promise<void> {
   await AsyncStorage.setItem(KEY_GUILDS, JSON.stringify(guilds))
@@ -19,6 +20,18 @@ export async function loadGuildsCache(): Promise<UserGuild[] | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Remembers that this user has had servers. Kept on logout, because users who lose their
+ * servers often log in again.
+ */
+export async function saveHadGuilds(userId: string): Promise<void> {
+  await AsyncStorage.setItem(PREFIX_HAD_GUILDS + userId, '1')
+}
+
+export async function loadHadGuilds(userId: string): Promise<boolean> {
+  return (await AsyncStorage.getItem(PREFIX_HAD_GUILDS + userId)) != null
 }
 
 export async function saveGroceryListsCache(
