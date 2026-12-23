@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import useSWR from 'swr'
 
 import { GuildAvatar } from '@/components/GuildAvatar'
+import { NoGuilds } from '@/components/NoGuilds'
 import { formatRelativeAgo } from '@/lib/formatRelativeAgo'
 import { Button } from '@/components/ui/Button'
 import { useOnline } from '@/hooks/useOnline'
@@ -34,12 +35,12 @@ import type {
   GuildGroceryList,
   UserGuild,
 } from '@/lib/api/types'
+import { handleGuildsResponse } from '@/lib/guildsResponse'
 import {
   loadGroceryListsCache,
   loadGroceryListsFetchedAt,
   loadGuildsCache,
   saveGroceryListsCache,
-  saveGuildsCache,
 } from '@/lib/storage/offlineCache'
 import {
   getSelectedGuildId,
@@ -66,14 +67,16 @@ export default function GroceriesScreen() {
     error: guildsError,
     mutate: mutateGuilds,
     isLoading: guildsLoading,
+    isValidating: guildsValidating,
   } = useSWR(online ? 'guilds' : null, getGuilds, {
     revalidateOnFocus: true,
     onSuccess: (data) => {
-      saveGuildsCache(data.guilds).catch(() => {})
+      void handleGuildsResponse(data.guilds)
     },
   })
 
   const guilds = guildsData?.guilds ?? cachedGuilds
+  const noGuilds = online && !guildsError && guildsData?.guilds.length === 0
 
   const [selectedGuildId, setLocalGuildId] = useState<string | null>(null)
 
@@ -230,11 +233,13 @@ export default function GroceriesScreen() {
     return opts
   }, [groceryData])
 
+  const loading = online && (guildsLoading || groceryLoading)
+
   /** No payload yet during first online fetch; avoid All/Default-only pills until data arrives. */
-  const groceriesLoadingEmptyOnline =
-    online && groceryLoading && groceryData == null
+  const groceriesLoadingEmptyOnline = loading && groceryData == null
 
   const showGroceryListFilterPills =
+    !noGuilds &&
     !groceriesLoadingEmptyOnline &&
     (groceryData == null || (groceryData.grocery_lists?.length ?? 0) > 0)
 
@@ -423,7 +428,7 @@ export default function GroceriesScreen() {
         {guildsError && online && (
           <Text style={styles.warn}>{String(guildsError)}</Text>
         )}
-        {groceryError && online && (
+        {groceryError && online && !noGuilds && (
           <Text style={styles.warn}>{String(groceryError)}</Text>
         )}
 
@@ -462,23 +467,26 @@ export default function GroceriesScreen() {
 
           <FlatList
             style={styles.groceryFlatList}
-            data={visibleSections}
+            data={noGuilds ? [] : visibleSections}
             keyExtractor={(s) => s.key}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              <RefreshControl
-                refreshing={(guildsLoading || groceryLoading) && online}
-                onRefresh={onRefresh}
-              />
+              <RefreshControl refreshing={loading} onRefresh={onRefresh} />
             }
             contentContainerStyle={styles.groceryFlatListContent}
-            ListHeaderComponent={groceryListHeader ?? undefined}
+            ListHeaderComponent={
+              noGuilds ? undefined : (groceryListHeader ?? undefined)
+            }
             ListEmptyComponent={
-              <Text style={styles.empty}>
-                {groceryLoading && online
-                  ? 'Loading…'
-                  : 'No groceries yet. Add something when you are online.'}
-              </Text>
+              noGuilds ? (
+                <NoGuilds refreshing={guildsValidating} onRefresh={onRefresh} />
+              ) : (
+                <Text style={styles.empty}>
+                  {loading
+                    ? 'Loading…'
+                    : 'No groceries yet. Add something when you are online.'}
+                </Text>
+              )
             }
             renderItem={({ item: section }) => (
               <View style={styles.section}>
@@ -534,43 +542,45 @@ export default function GroceriesScreen() {
           />
         </View>
 
-        <View style={styles.composerBar}>
-          {selectedCount > 0 ? (
-            <View style={styles.bulkRow}>
-              {/* <Text style={styles.bulkText}>Delete {selectedCount} item(s)</Text> */}
-              <Button
-                title="Cancel"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => setSelectedEntryIds([])}
-              />
-              <Button
-                title="Delete"
-                variant="danger"
-                loading={busy}
-                onPress={onPressDelete}
-              />
-            </View>
-          ) : (
-            <View style={styles.addRow}>
-              <TextInput
-                style={styles.input}
-                placeholder="Add an item..."
-                placeholderTextColor="#64748b"
-                value={newItem}
-                onChangeText={setNewItem}
-                editable={!busy}
-                onSubmitEditing={onAdd}
-              />
-              <Button
-                title="Add"
-                loading={busy}
-                disabled={!newItem.trim()}
-                onPress={onAdd}
-              />
-            </View>
-          )}
-        </View>
+        {!noGuilds && (
+          <View style={styles.composerBar}>
+            {selectedCount > 0 ? (
+              <View style={styles.bulkRow}>
+                {/* <Text style={styles.bulkText}>Delete {selectedCount} item(s)</Text> */}
+                <Button
+                  title="Cancel"
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => setSelectedEntryIds([])}
+                />
+                <Button
+                  title="Delete"
+                  variant="danger"
+                  loading={busy}
+                  onPress={onPressDelete}
+                />
+              </View>
+            ) : (
+              <View style={styles.addRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Add an item..."
+                  placeholderTextColor="#64748b"
+                  value={newItem}
+                  onChangeText={setNewItem}
+                  editable={!busy}
+                  onSubmitEditing={onAdd}
+                />
+                <Button
+                  title="Add"
+                  loading={busy}
+                  disabled={!newItem.trim()}
+                  onPress={onAdd}
+                />
+              </View>
+            )}
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )

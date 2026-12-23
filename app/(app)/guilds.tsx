@@ -5,13 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import useSWR from 'swr'
 
 import { GuildAvatar } from '@/components/GuildAvatar'
+import { NoGuilds } from '@/components/NoGuilds'
 import { Button } from '@/components/ui/Button'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
 import { useOnline } from '@/hooks/useOnline'
 import { unregisterGroceryBackgroundSync } from '@/lib/background/groceryBackgroundSync'
 import { getGuilds, signOut } from '@/lib/api/client'
 import type { UserGuild } from '@/lib/api/types'
-import { loadGuildsCache, saveGuildsCache } from '@/lib/storage/offlineCache'
+import { handleGuildsResponse } from '@/lib/guildsResponse'
+import { loadGuildsCache } from '@/lib/storage/offlineCache'
 import {
   clearSelectedGuildId,
   getSelectedGuildId,
@@ -31,16 +33,17 @@ export default function GuildsScreen() {
     getSelectedGuildId().then(setCurrentId)
   }, [])
 
-  const { data, error, isLoading, mutate } = useSWR(
+  const { data, error, isLoading, isValidating, mutate } = useSWR(
     online ? 'guilds' : null,
     getGuilds,
     {
       revalidateOnFocus: true,
-      onSuccess: (res) => saveGuildsCache(res.guilds).catch(() => {}),
+      onSuccess: (res) => void handleGuildsResponse(res.guilds),
     },
   )
 
   const guilds = data?.guilds ?? cached
+  const noGuilds = online && !error && data?.guilds.length === 0
 
   const pick = async (id: string) => {
     setCurrentId(id)
@@ -70,9 +73,13 @@ export default function GuildsScreen() {
         refreshing={isLoading && online}
         onRefresh={() => mutate()}
         ListEmptyComponent={
-          <Text style={styles.muted}>
-            {isLoading && online ? 'Loading…' : 'No servers found.'}
-          </Text>
+          noGuilds ? (
+            <NoGuilds refreshing={isValidating} onRefresh={() => mutate()} />
+          ) : (
+            <Text style={styles.muted}>
+              {isLoading && online ? 'Loading…' : 'No servers found.'}
+            </Text>
+          )
         }
         renderItem={({ item, index }) => {
           const active = item.id === currentId
