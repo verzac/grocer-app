@@ -94,13 +94,13 @@ export default function GuildsScreen() {
         <Button
           title="Back"
           variant="secondary"
-          style={styles.footerButton}
+          style={isTabletLandscape && styles.footerButton}
           onPress={() => router.back()}
         />
         <Button
           title="Log out"
           variant="danger"
-          style={styles.footerButton}
+          style={isTabletLandscape && styles.footerButton}
           onPress={onLogout}
         />
       </View>
